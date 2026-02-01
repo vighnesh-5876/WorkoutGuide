@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Gym Guide</title>
+
+  <style>
+    :root {
+      --bg: #0e0e0e;
+      --card: #151515;
+      --accent: #A4EB3F;
+      --text: #ffffff;
+      --muted: #b5b5b5;
+      --border: rgba(255,255,255,0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    html, body { width: 100%; height: 100%; }
+    body { background: var(--bg); color: var(--text); overflow-x: hidden; overflow-y: hidden; }
+    .app { width: 100%; max-width: 540px; aspect-ratio: 9 / 16; margin: auto; padding-bottom: 20px; height: 100vh; display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+
+    h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    h2 { font-size: 26px; font-weight: 700; }
+    h3 { font-size: 18px; font-weight: 600; }
+    h4 { font-size: 17px; font-weight: 600; }
+    p { font-size: 16px; line-height: 1.5; }
+    small { color: var(--muted); font-size: 14px; line-height: 1.4; }
+
+    /* HEADER */
+    .header { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: flex-start;
+      position: fixed; 
+      top: 0; 
+      left: 0; 
+      right: 0; 
+      width: 100%;
+      padding: 20px 20px; 
+      background: linear-gradient(to bottom, var(--bg) 80%, transparent 100%);
+      z-index: 100; 
+      border-bottom: none;
+    }
+    
+    .header > div { line-height: 1.2; }
+    .header small { display: block; margin-bottom: 2px; }
+    
+    section { padding-top: 110px; padding-left: 20px; padding-right: 20px; padding-bottom: 30px; overflow-y: auto; flex: 1; scroll-behavior: smooth; }
+
+    /* DAILY CHALLENGE */
+    .highlight {
+      background: var(--accent);
+      color: #000;
+      border-radius: 24px;
+      padding: 32px;
+      margin-bottom: 32px;
+      box-shadow: 0 12px 36px rgba(164, 235, 63, 0.3);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .highlight:active { transform: scale(0.98); }
+    .highlight:hover { box-shadow: 0 16px 48px rgba(164, 235, 63, 0.4); }
+
+    .highlight h2 { font-size: 26px; margin-bottom: 12px; font-weight: 700; letter-spacing: -0.5px; }
+    .highlight p { font-size: 15px; opacity: .9; margin-bottom: 16px; font-weight: 500; }
+
+    .avatars { display: flex; }
+    .avatars span {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #000;
+      margin-left: -10px;
+      border: 2px solid var(--accent);
+    }
+
+    .arrow { font-size: 40px; font-weight: bold; margin-top: 12px; }
+
+    /* CARDS */
+    .card { background: var(--card); border-radius: 18px; border: 1.5px solid var(--border); overflow: hidden; cursor: pointer; transition: all 0.3s ease; min-height: 160px; display: flex; flex-direction: column; }
+    .card:hover { border-color: var(--accent); box-shadow: 0 8px 24px rgba(164, 235, 63, 0.15); }
+    .card:active { transform: scale(0.96); background: rgba(164, 235, 63, 0.1); }
+    .card img { width: 100%; height: 110px; object-fit: cover; }
+    .card .content { padding: 22px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .card h4 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .card small { font-size: 14px; opacity: 0.8; }
+
+    /* GRID */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 32px; padding-bottom: 16px; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 14px; overflow-x: auto; margin-bottom: 28px; scroll-behavior: smooth; padding-bottom: 12px; }
+    .tabs::-webkit-scrollbar { height: 4px; }
+    .tabs::-webkit-scrollbar-track { background: transparent; }
+    .tabs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .tab { padding: 14px 24px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--border); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: all 0.3s ease; min-height: 50px; display: flex; align-items: center; }
+    .tab:hover { border-color: var(--accent); }
+    .tab:active { transform: scale(0.96); }
+    .tab.active { background: var(--accent); color: #000; border-color: var(--accent); box-shadow: 0 8px 20px rgba(164, 235, 63, 0.25); }
+
+    /* LIST */
+    .list { display: flex; flex-direction: column; gap: 16px; margin-bottom: 28px; }
+    .item { background: var(--card); border-radius: 18px; padding: 24px; border: 1.5px solid var(--border); cursor: pointer; transition: all 0.3s ease; min-height: 80px; display: flex; flex-direction: column; justify-content: center; }
+    .item:hover { border-color: var(--accent); background: rgba(164, 235, 63, 0.05); box-shadow: 0 8px 24px rgba(164, 235, 63, 0.1); }
+    .item:active { transform: scale(0.97); background: rgba(164, 235, 63, 0.15); }
+    .item h4 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .item small { font-size: 14px; opacity: 0.75; }
+
+    iframe { width: 100%; aspect-ratio: 9 / 16; border-radius: 14px; border: none; margin-bottom: 32px; pointer-events: auto; background: #000; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6); }
+
+    #videoName { margin-bottom: 16px; }
+    #videoMuscle { display: block; margin-bottom: 32px; }
+
+    h3 { margin-top: 32px; margin-bottom: 20px !important; }
+
+    .back { 
+      color: var(--accent); 
+      margin-bottom: 24px; 
+      font-size: 16px; 
+      cursor: pointer; 
+      font-weight: 700; 
+      user-select: none; 
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      margin-left: -16px;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      min-height: 48px;
+    }
+    .back:hover { background: rgba(164, 235, 63, 0.1); }
+    .back:active { opacity: 0.7; transform: scale(0.96); }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <small>Welcome to</small>
+      <h1>Muscle maniac</h1>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <section id="home">
+    <!-- Warm - Up CHALLENGE -->
+    <div class="highlight" onclick="openExercises('chest')">
+      <div>
+        <h2>Start with Warm-Up</h2>
+        <p>Train smart & avoid injuries today</p>
+      </div>
+      <div class="arrow">→</div>
+    </div>
+
+    <h1 style="margin-bottom:12px">Workout Guide</h1>
+
+    <div class="tabs" id="categoryTabs"></div>
+    <div class="grid" id="programGrid"></div>
+  </section>
+
+  <!-- EXERCISE LIST -->
+  <section id="exerciseList" class="hidden">
+    <div class="back" onclick="goHome()">← Back</div>
+    <h1 id="exerciseTitle"></h1>
+    <div class="list" id="exerciseContainer"></div>
+  </section>
+
+  <!-- SUBCATEGORY LIST -->
+  <section id="subcategoryList" class="hidden">
+    <div class="back" onclick="backToMuscleGroup()">← Back</div>
+    <h1 id="subcategoryTitle"></h1>
+    <div class="list" id="subcategoryContainer"></div>
+  </section>
+
+  <!-- VIDEO -->
+  <section id="videoScreen" class="hidden">
+    <div class="back" onclick="backToExercises()">← Back</div>
+    <iframe id="videoPlayer" allowfullscreen sandbox="allow-same-origin allow-scripts allow-presentation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+    <h1 id="videoName"></h1>
+    <small id="videoMuscle"></small>
+    
+    <h3 style="margin-top: 20px; margin-bottom: 12px; font-size: 16px;">More from this category</h3>
+    <div class="list" id="relatedExercises"></div>
+  </section>
+
+</div>
+
+<script>
+  /* ======================
+     DATA CONFIG (EDIT HERE)
+  ======================= */
+
+  const DATA = {
+    chest: {
+      title: 'Chest',
+      image: 'images/chest.png',
+      subcategories: {
+        upper: {
+          name: 'Upper Chest',
+          exercises: [
+            { name: 'Incline Dumbbell Bench Press', muscle: 'Upper Chest', video: '8fXfwG4ftaQ' },
+            { name: 'Incline Barbell Bench Press', muscle: 'Upper Chest', video: '98HWfiRonkE' }
+          ]
+        },
+        middle: {
+          name: 'Middle Chest',
+          exercises: [
+            { name: 'Flat Dumbbell Bench Press', muscle: 'Middle Chest', video: 'WbCEvFA0NJs' },
+            { name: 'Flat Barbell Bench Press', muscle: 'Middle Chest', video: 'XjrsqShr-Ic' },
+            { name: 'Push Ups', muscle: 'Middle Chest', video: 'EGShi0FcidE' }
+          ]
+        },
+        lower: {
+          name: 'Lower Chest',
+          exercises: [
+            { name: 'Chest Dips', muscle: 'Lower Chest', video: 'eicOUO9WaJc' },
+            { name: 'Cable Flye', muscle: 'Lower Chest', video: 'F3UkEkfD8B4' }
+          ]
+        },
+        isolation: {
+          name: 'Chest Isolation',
+          exercises: [
+            { name: 'Pec Dec Fly', muscle: 'Chest Isolation', video: 'a9vQ_hwIksU' },
+            { name: 'Cable Machine Flye', muscle: 'Chest Isolation', video: 'y4RJDSOBEl8' },
+            { name: 'Chest Dumbbell Flye', muscle: 'Chest Isolation', video: 'vc0u2ohp-zA' }
+          ]
+        }
+      }
+    },
+    shoulders: {
+      title: 'Shoulders',
+      image: 'images/shoulders.png',
+      subcategories: {
+        front: {
+          name: 'Front Delt',
+          exercises: [
+            { name: 'Over Head Dumbbell Press', muscle: 'Front Delt', video: 'k6tzKisR3NY' },
+            { name: 'Front Raise', muscle: 'Front Delt', video: 'Oi2IvqrE-m4' }
+          ]
+        },
+        side: {
+          name: 'Side Delt',
+          exercises: [
+            { name: 'Lateral Raise', muscle: 'Side Delt', video: 'Kl3LEzQ5Zqs' },
+            { name: 'Cable Lateral Raise', muscle: 'Side Delt', video: '5k9fz7QFNh8' }
+          ]
+        },
+        rear: {
+          name: 'Rear Delt',
+          exercises: [
+            { name: 'Machine Reverse Fly', muscle: 'Rear Delt', video: '7tgx6QHB0-A' },
+            { name: 'Dumbbell Reverse Fly', muscle: 'Rear Delt', video: 'LsT-bR_zxLo' },
+            { name: 'Cable Face Pulls', muscle: 'Rear Delt', video: 'IeOqdw9WI90' },
+            { name: 'Cable Single Hand Pull', muscle: 'Rear Delt', video: 'FeERX9UwspY' }
+          ]
+        }
+      }
+    },
+    back: {
+      title: 'Back',
+      image: 'images/back.png',
+      subcategories: {
+        upper: {
+        name: 'Upper Back ( Traps and Rhomboids)',
+          exercises: [
+            { name: 'Dumbbell Shrugs', muscle: 'Upper Back and Traps', video: 'rFsSeClGnNA' },
+            { name: 'All Three Regions', muscle: 'Upper Back and Traps', video: 'r37wwZeCNp4' }
+          ]
+        },
+        middle: {
+          name: 'Midback (Lats, Teres Major, Middle Traps)',
+          exercises: [
+            { name: 'Lat Pulldown', muscle: 'Lats and Middle Back', video: 'bNmvKpJSWKM' },
+            { name: 'Seated Cable Row', muscle: 'Lats and Middle Back', video: 'P5MXRuWV7Cs' },
+            { name: 'Single Hand Dumbbell Row', muscle: 'Lats and Middle Back', video: 'WkFX6_GxAs8' },
+            { name: 'Barbell Row', muscle: 'Lats and Middle Back', video: 'phVtqawIgbk' },
+            { name: 'Pull Ups', muscle: 'Lats and Middle Back', video: 'eDP_OOhMTZ4' },
+            { name: 'T Bar Row or Land Mine Row', muscle: 'Lats and Middle Back', video: 'Sr2q7i-i8X0' }
+
+          ]
+        },
+        lower: {
+          name: 'Lower Back (Erector Spinae)',
+          exercises: [
+            { name: 'Hyperextension', muscle: 'Lower Back', video: '8rXdAAwm8Rs' }
+            
+          ]
+        },
+        deadlifts: {
+          name: 'Deadlifts',
+          exercises: [
+            { name: 'Deadlift', muscle: 'Deadlifts', video: 'ZaTM37cfiDs' }
+          
+          ]
+        }
+      }
+    },
+    core: {
+      title: 'Core',
+      image: 'images/core.png',
+      subcategories: {
+        abs: {
+          name: 'Abs',
+          exercises: [
+            { name: 'Cable Crunches', muscle: 'Abs', video: 'ByZJuk85YuE' },
+            { name: 'Machine Crunch', muscle: 'Abs', video: 'BO-TA1EhS1c' },
+            { name: 'Leg Raise', muscle: 'Lower Abs', video: 'tDe8n9lkBt0' },
+            { name: 'Hanging Leg Raise', muscle: 'Lower Abs', video: 'Vf6C9r_g82A' },
+            { name: 'Plank', muscle: 'Core', video: 'xe2MXatLTUw' },
+          ]
+        },
+
+        obliques: {
+          name: 'Obliques',
+          exercises: [
+            { name: 'Oblique Crunch', muscle: 'Core', video: '5okBao1CTlo' }
+          ]
+        }
+      }
+    },
+    arms: {
+      title: 'Arms',
+      image: 'images/arms.png',
+      subcategories: {
+        biceps: {
+          name: 'Biceps',
+          exercises: [
+            { name: 'Barbell Preacher Curl', muscle: 'Bicep', video: '7ixqAPO6JvU' },
+            { name: 'Inner and Outer Barbell Curl', muscle: 'Bicep', video: 'ez3YoWf62Eg' },
+            { name: 'Dumbbell Curl', muscle: 'Bicep', video: 'MKWBV29S6c0' },
+            { name: 'Hammer Curl', muscle: 'Bicep', video: 'ZN-adB1-E7s' },
+            { name: 'Short Head Preacher Curl', muscle: 'Bicep', video: 'hqKjmdGAVcA' },
+            { name: 'Incline Dumbbell Curl', muscle: 'Bicep', video: 'fXFN8_1Bh6k' },
+            { name: 'Bicep Concentration Curl', muscle: 'Bicep', video: 'I_bKCYL2nL8' },
+            { name: 'Bicep Bayesian Curls', muscle: 'Bicep', video: 'Q3rF30Wqp6s' }
+        
+    
+          ]
+        },
+        triceps: {
+          name: 'Triceps',
+          exercises: [
+            { name: 'Over Head Dumbbell Extension', muscle: 'Tricep', video: 'b_r_LW4HEcM' },
+            { name: 'Skull Crushers Extension', muscle: 'Tricep', video: 'K3mFeNz4e3w' },
+            { name: 'Cable Over Head Extension', muscle: 'Tricep', video: '9Ark9S11uXw' },
+            { name: 'Cable Extension All 3 Heads Targated', muscle: 'Tricep', video: '9qupVR7pKtk' },
+            { name: 'Push Down', muscle: 'Tricep', video: '1FjkhpZsaxc' }
+
+          ]
+        },
+        forearms: {
+          name: 'Forearms',
+          exercises: [
+            { name: 'Reverse Barbell Wrist Curl', muscle: 'Forearms', video: 'Cw6dm953vFc' },
+            { name: 'Forearms with Barbell', muscle: 'Forearms', video: 'yz2eCSWoY4E' },
+            { name: 'Dead Hangs', muscle: 'Forearms', video: 'hYbhQ2nbq90' }
+
+          ]
+        }
+      }
+    },
+    legs: {
+      title: 'Legs',
+      image: 'images/legs.png',
+      subcategories: {
+        glutes: {
+          name: 'Glutes',
+          exercises: [
+            { name: 'Hip Thrust', muscle: 'Glutes', video: '42lU8xsumBo' },
+            { name: 'Barbell Squat', muscle: 'Glutes', video: 'MLoZuAkIyZI' },
+            { name: 'Bulgarian Split Squat', muscle: 'Glutes', video: 'or1frhkjBDc' }
+          ]
+        },
+        quadriceps: {
+          name: 'Quadriceps',
+          exercises: [
+            { name: 'Front Squat', muscle: 'Quadriceps', video: '_qv0m3tPd3s' },
+            { name: 'Leg Press', muscle: 'Quadriceps', video: 'EotSw18oR9w' },
+            { name: 'Lunges', muscle: 'Quadriceps', video: 'mJilHWIBWO8' },
+            { name: 'Leg Extension', muscle: 'Quadriceps', video: 'uM86QE59Tgc' }
+          ]
+        },
+        hamstrings: {
+          name: 'Hamstrings',
+          exercises: [
+            { name: 'Leg Curl', muscle: 'Hamstrings', video: '_lgE0gPvbik' }
+            
+          ]
+        },
+        calves: {
+          name: 'Calves',
+          exercises: [
+            { name: 'Calf Raise', muscle: 'Calves', video: 'wdOkFomQNp8' }
+           
+          ]
+        },
+        thighs: {
+          name: 'Thighs',
+          exercises: [
+            { name: 'Side Lunges', muscle: 'Thighs', video: 'xHmHwpe68fc' },
+            { name: 'Cossack Squat', muscle: 'Thighs', video: '2BdmWht-38k' }
+          ]
+        }
+      }
+    }
+  
+  };
+
+  /* ======================
+     STATE
+  ======================= */
+  let currentCategory = null;
+  let currentSubcategory = null;
+
+  const home = document.getElementById('home');
+  const exerciseList = document.getElementById('exerciseList');
+  const subcategoryList = document.getElementById('subcategoryList');
+  const videoScreen = document.getElementById('videoScreen');
+
+  const categoryTabs = document.getElementById('categoryTabs');
+  const programGrid = document.getElementById('programGrid');
+  const exerciseContainer = document.getElementById('exerciseContainer');
+  const subcategoryContainer = document.getElementById('subcategoryContainer');
+  const relatedExercises = document.getElementById('relatedExercises');
+
+  /* ======================
+     INIT
+  ======================= */
+  function init() {
+    // Create Upper Body and Lower Body tabs
+    const tabs = [
+      { name: 'Upper Body', key: 'upperBody' },
+      { name: 'Lower Body', key: 'lowerBody' }
+    ];
+
+    tabs.forEach((tab, i) => {
+      const tabEl = document.createElement('div');
+      tabEl.className = 'tab' + (i === 0 ? ' active' : '');
+      tabEl.textContent = tab.name;
+      tabEl.onclick = () => renderPrograms(tab.key);
+      categoryTabs.appendChild(tabEl);
+    });
+
+    renderPrograms('upperBody');
+  }
+
+  function renderPrograms(filter) {
+    programGrid.innerHTML = '';
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    [...categoryTabs.children].find(t => t.textContent === (filter === 'upperBody' ? 'Upper Body' : 'Lower Body')).classList.add('active');
+
+    const upperBodyKeys = ['chest', 'shoulders', 'back', 'arms', 'core'];
+    const lowerBodyKeys = ['legs', 'glutes'];
+    const keys = filter === 'upperBody' ? upperBodyKeys : lowerBodyKeys;
+
+    keys.forEach(key => {
+      const data = DATA[key];
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.onclick = () => openExercises(key);
+      
+      // Count total exercises across all subcategories
+      let totalExercises = 0;
+      Object.keys(data.subcategories).forEach(subcatKey => {
+        totalExercises += data.subcategories[subcatKey].exercises.length;
+      });
+      
+      card.innerHTML = `
+        <img src="${data.image}">
+        <div class="content">
+          <h4>${data.title}</h4>
+          <small>${totalExercises} exercises</small>
+        </div>`;
+
+      programGrid.appendChild(card);
+    });
+  }
+
+  function openExercises(key) {
+    currentCategory = key;
+    home.classList.add('hidden');
+    subcategoryList.classList.remove('hidden');
+
+    document.getElementById('subcategoryTitle').textContent = DATA[key].title;
+    subcategoryContainer.innerHTML = '';
+
+    const subcats = DATA[key].subcategories;
+    Object.keys(subcats).forEach(subcatKey => {
+      const subcat = subcats[subcatKey];
+      const item = document.createElement('div');
+      item.className = 'item';
+      item.onclick = () => openExercisesBySubcategory(key, subcatKey);
+      item.innerHTML = `<h4>${subcat.name}</h4><small>${subcat.exercises.length} exercises</small>`;
+      subcategoryContainer.appendChild(item);
+    });
+  }
+
+  function openExercisesBySubcategory(categoryKey, subcatKey) {
+    currentSubcategory = subcatKey;
+    subcategoryList.classList.add('hidden');
+    exerciseList.classList.remove('hidden');
+
+    const subcatName = DATA[categoryKey].subcategories[subcatKey].name;
+    document.getElementById('exerciseTitle').textContent = subcatName;
+    exerciseContainer.innerHTML = '';
+
+    DATA[categoryKey].subcategories[subcatKey].exercises.forEach(ex => {
+      const item = document.createElement('div');
+      item.className = 'item';
+      item.onclick = () => openVideo(ex);
+      item.innerHTML = `<h4>${ex.name}</h4><small>${ex.muscle}</small>`;
+      exerciseContainer.appendChild(item);
+    });
+  }
+
+  function openVideo(ex) {
+    exerciseList.classList.add('hidden');
+    videoScreen.classList.remove('hidden');
+    document.getElementById('videoPlayer').src = `https://www.youtube.com/embed/${ex.video}`;
+    document.getElementById('videoName').textContent = ex.name;
+    document.getElementById('videoMuscle').textContent = ex.muscle;
+    
+    // Show related exercises from the same subcategory, excluding the current one
+    relatedExercises.innerHTML = '';
+    const subcatExercises = DATA[currentCategory].subcategories[currentSubcategory].exercises;
+    
+    subcatExercises.forEach(exercise => {
+      // Skip the current video being played
+      if (exercise.video === ex.video) return;
+      
+      const item = document.createElement('div');
+      item.className = 'item';
+      item.onclick = () => openVideo(exercise);
+      item.innerHTML = `<h4>${exercise.name}</h4><small>${exercise.muscle}</small>`;
+      relatedExercises.appendChild(item);
+    });
+  }
+
+  function goHome() {
+    exerciseList.classList.add('hidden');
+    subcategoryList.classList.add('hidden');
+    home.classList.remove('hidden');
+  }
+
+  function backToMuscleGroup() {
+    subcategoryList.classList.add('hidden');
+    home.classList.remove('hidden');
+  }
+
+  function backToExercises() {
+    videoScreen.classList.add('hidden');
+    exerciseList.classList.remove('hidden');
+    document.getElementById('videoPlayer').src = '';
+  }
+
+  // Touch prevention and event handling
+  document.addEventListener('touchmove', (e) => {
+    if (e.target.closest('section')) {
+      // Allow scrolling in sections
+      return;
+    }
+  }, { passive: true });
+
+  // Add touch feedback to all clickable elements
+  document.addEventListener('touchstart', (e) => {
+    const clickable = e.target.closest('.card, .item, .tab, .back, .highlight');
+    if (clickable) {
+      clickable.style.opacity = '0.8';
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    const clickable = e.target.closest('.card, .item, .tab, .back, .highlight');
+    if (clickable) {
+      clickable.style.opacity = '1';
+    }
+  }, { passive: true });
+
+  // Prevent double-tap zoom
+  document.addEventListener('dblclick', (e) => {
+    if (e.target.closest('.card, .item, .tab, .back, .highlight')) {
+      e.preventDefault();
+    }
+  });
+
+  init();
+</script>
+
+</body>
+</html>
