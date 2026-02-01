@@ -89,7 +89,107 @@
     .card { background: var(--card); border-radius: 18px; border: 1.5px solid var(--border); overflow: hidden; cursor: pointer; transition: all 0.3s ease; min-height: 160px; display: flex; flex-direction: column; }
     .card:hover { border-color: var(--accent); box-shadow: 0 8px 24px rgba(164, 235, 63, 0.15); }
     .card:active { transform: scale(0.96); background: rgba(164, 235, 63, 0.1); }
-    .card img { width: 100%; height: 110px; object-fit: cover; }
+    /* LAZY LOADING STYLES */
+    .card-image-wrapper { 
+      position: relative; 
+      width: 100%; 
+      height: 110px; 
+      overflow: hidden; 
+      background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.1) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    /* Error state for failed images */
+    .card-image-wrapper.error {
+      background: linear-gradient(135deg, rgba(255,0,0,0.1) 0%, rgba(255,0,0,0.05) 100%);
+      border: 1px solid rgba(255,100,100,0.3);
+    }
+
+    /* Fallback icon for missing images */
+    .image-error-icon {
+      width: 40px;
+      height: 40px;
+      opacity: 0.3;
+      display: none;
+      z-index: 3;
+    }
+
+    .card-image-wrapper.error .image-error-icon {
+      display: block;
+    }
+    
+    /* Skeleton placeholder with shimmer effect */
+    .card-image-wrapper.skeleton {
+      background: linear-gradient(90deg, #1a1a1a 25%, rgba(255,255,255,0.08) 50%, #1a1a1a 75%);
+      background-size: 200% 100%;
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Main lazy-loaded image */
+    .card img { 
+      width: 100%; 
+      height: 110px; 
+      object-fit: cover;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .card img.error-img {
+      display: none;
+    }
+    /* Skeleton placeholder with shimmer effect */
+    .card-image-wrapper.skeleton {
+      background: linear-gradient(90deg, #1a1a1a 25%, rgba(255,255,255,0.08) 50%, #1a1a1a 75%);
+      background-size: 200% 100%;
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Main lazy-loaded image */
+    .card img { 
+      width: 100%; 
+      height: 110px; 
+      object-fit: cover;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .card img.loaded {
+      opacity: 1;
+      animation: fadeInImage 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards, glowPulse 1s ease-out 0.3s forwards;
+    }
+
+    @keyframes fadeInImage {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes glowPulse {
+      0% {
+        box-shadow: inset 0 0 30px rgba(164, 235, 63, 0.3);
+      }
+      100% {
+        box-shadow: inset 0 0 0px rgba(164, 235, 63, 0);
+      }
+    }
+
     .card .content { padding: 22px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
     .card h4 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
     .card small { font-size: 14px; opacity: 0.8; }
@@ -310,7 +410,7 @@
     },
     core: {
       title: 'Core',
-      image: 'images/core.webp',
+      image: 'images/abs.webp',
       subcategories: {
         abs: {
           name: 'Abs',
@@ -463,7 +563,7 @@
     [...categoryTabs.children].find(t => t.textContent === (filter === 'upperBody' ? 'Upper Body' : 'Lower Body')).classList.add('active');
 
     const upperBodyKeys = ['chest', 'shoulders', 'back', 'arms', 'core'];
-    const lowerBodyKeys = ['legs', 'glutes'];
+    const lowerBodyKeys = ['legs'];
     const keys = filter === 'upperBody' ? upperBodyKeys : lowerBodyKeys;
 
     keys.forEach(key => {
@@ -478,13 +578,24 @@
         totalExercises += data.subcategories[subcatKey].exercises.length;
       });
       
-      card.innerHTML = `
-        <img src="${data.image}">
-        <div class="content">
-          <h4>${data.title}</h4>
-          <small>${totalExercises} exercises</small>
-        </div>`;
-
+      // Create image wrapper with skeleton loading
+      const imageWrapper = document.createElement('div');
+      imageWrapper.className = 'card-image-wrapper skeleton';
+      
+      // Add main lazy-loaded image
+      const mainImg = document.createElement('img');
+      mainImg.dataset.src = data.image;
+      mainImg.alt = data.title;
+      mainImg.loading = 'lazy';
+      
+      imageWrapper.appendChild(mainImg);
+      
+      const content = document.createElement('div');
+      content.className = 'content';
+      content.innerHTML = `<h4>${data.title}</h4><small>${totalExercises} exercises</small>`;
+      
+      card.appendChild(imageWrapper);
+      card.appendChild(content);
       programGrid.appendChild(card);
     });
   }
@@ -596,7 +707,208 @@
     }
   });
 
+  /* ======================
+     LAZY LOADING SYSTEM
+  ======================= */
+
+  class LazyImageLoader {
+    constructor() {
+      this.observer = null;
+      this.loadedImages = new Set();
+      this.failedImages = new Set();
+      this.loadTimeouts = new Map();
+      this.maxLoadTime = 15000; // 15 seconds timeout
+      this.init();
+    }
+
+    init() {
+      const options = {
+        root: null,
+        rootMargin: '50px',
+        threshold: 0.01
+      };
+
+      this.observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting && !this.loadedImages.has(entry.target) && !this.failedImages.has(entry.target)) {
+            this.loadImage(entry.target);
+            this.loadedImages.add(entry.target);
+          }
+        });
+      }, options);
+    }
+
+    loadImage(imgElement) {
+      const src = imgElement.dataset.src;
+      if (!src) {
+        this.showImageError(imgElement, 'No image source provided');
+        return;
+      }
+
+      const wrapper = imgElement.parentElement;
+      
+      // Set a timeout to catch stuck loads
+      const timeoutId = setTimeout(() => {
+        if (!imgElement.complete) {
+          console.warn(`Image load timeout (${this.maxLoadTime}ms): ${src}`);
+          this.handleImageError(imgElement, wrapper, 'Image load timeout');
+        }
+      }, this.maxLoadTime);
+
+      this.loadTimeouts.set(imgElement, timeoutId);
+
+      // Set up load handler
+      imgElement.onload = () => {
+        this.clearTimeout(imgElement);
+        
+        if (wrapper) {
+          wrapper.classList.remove('skeleton');
+          wrapper.classList.remove('error');
+        }
+        imgElement.classList.remove('error-img');
+        imgElement.classList.add('loaded');
+        
+        console.log(`Image loaded successfully: ${src}`);
+      };
+
+      // Set up error handler
+      imgElement.onerror = () => {
+        this.clearTimeout(imgElement);
+        console.error(`Image failed to load: ${src}`);
+        this.handleImageError(imgElement, wrapper, `Failed to load: ${src}`);
+      };
+
+      // Validate image path before loading
+      if (!this.isValidImagePath(src)) {
+        this.clearTimeout(imgElement);
+        console.error(`Invalid image path: ${src}`);
+        this.handleImageError(imgElement, wrapper, 'Invalid image path');
+        return;
+      }
+
+      // Actually load the image
+      imgElement.src = src;
+    }
+
+    handleImageError(imgElement, wrapper, errorMsg) {
+      this.failedImages.add(imgElement);
+      
+      if (wrapper) {
+        wrapper.classList.remove('skeleton');
+        wrapper.classList.add('error');
+      }
+      
+      imgElement.classList.add('error-img');
+      imgElement.style.display = 'none';
+      
+      // Create and show error icon
+      this.showErrorIcon(wrapper, errorMsg);
+      
+      console.error(`[ImageLoadError] ${errorMsg}`);
+      
+      // Store error in data attribute for debugging
+      imgElement.dataset.error = errorMsg;
+    }
+
+    showErrorIcon(wrapper, errorMsg) {
+      if (!wrapper) return;
+      
+      // Remove existing error icon if any
+      const existingIcon = wrapper.querySelector('.image-error-icon');
+      if (existingIcon) existingIcon.remove();
+      
+      // Create SVG error icon
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'image-error-icon');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      
+      svg.innerHTML = `
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      `;
+      
+      wrapper.appendChild(svg);
+      
+      // Add title for debugging
+      wrapper.title = errorMsg;
+    }
+
+    isValidImagePath(src) {
+      if (!src || typeof src !== 'string') return false;
+      // Check if path looks reasonable
+      if (src.includes('../../../') || src.includes('..\\..\\..\\')) return false;
+      return true;
+    }
+
+    clearTimeout(imgElement) {
+      const timeoutId = this.loadTimeouts.get(imgElement);
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        this.loadTimeouts.delete(imgElement);
+      }
+    }
+
+    observeAll() {
+      const images = document.querySelectorAll('img[data-src]');
+      console.log(`Observing ${images.length} images for lazy loading`);
+      
+      images.forEach(img => {
+        if (!this.loadedImages.has(img) && !this.failedImages.has(img)) {
+          this.observer.observe(img);
+        }
+      });
+    }
+
+    // Public method to retry failed images
+    retryFailedImages() {
+      console.log(`Retrying ${this.failedImages.size} failed images`);
+      this.failedImages.forEach(img => {
+        this.failedImages.delete(img);
+        this.loadedImages.delete(img);
+        
+        const wrapper = img.parentElement;
+        if (wrapper) {
+          wrapper.classList.remove('error');
+        }
+        
+        img.classList.remove('error-img');
+        img.style.display = '';
+        
+        const errorIcon = wrapper.querySelector('.image-error-icon');
+        if (errorIcon) errorIcon.remove();
+        
+        this.observer.observe(img);
+      });
+    }
+
+    // Public method to check image status
+    getImageStats() {
+      return {
+        total: document.querySelectorAll('img[data-src]').length,
+        loaded: this.loadedImages.size,
+        failed: this.failedImages.size,
+        pending: document.querySelectorAll('img[data-src]').length - this.loadedImages.size - this.failedImages.size
+      };
+    }
+  }
+
+  const lazyLoader = new LazyImageLoader();
+
+  // Override renderPrograms to set up lazy loading
+  const originalRenderPrograms = renderPrograms;
+  renderPrograms = function(filter) {
+    originalRenderPrograms.call(this, filter);
+    lazyLoader.observeAll();
+  };
+
   init();
+
+  // Expose lazyLoader globally for debugging
+  window.lazyLoader = lazyLoader;
 </script>
 
 </body>
